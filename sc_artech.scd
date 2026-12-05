@@ -187,17 +187,17 @@ signal=Signal.sineFill(~signalSize,~array,ph);  wt = signal.asWavetable;  ~w.loa
 
 (
 SynthDef(\wave, {
-arg m=1, n=1, mix=0.1, gain=1, fund=16, mod=0.1, lfo=1, drive=1, limit=1,
-	   pann_field=2, shape=0.1, resonance=0.1, attack=0.01, decay=2, overdrive=1;
+arg m=1, n=1, mix=0.1, gain=1, fund=16, mod=0.1, lfo=1, drive=0.01, limit=1,
+	   pann_field=2, shape=0.1, resonance=0.1, attack=0.01, decay=2, overdrive=0.5;
 
 var gl=(2pi - (2pi / ((1 + 5.sqrt) / 2)));
 var si=(2pi - (2pi / ((1 + 2.sqrt))));
-var ret=0, iter=8, spacor=8, set, pos1, pos2, pos3, current;
+var ret=0, iter=8, spacetor=4, set, pos1, pos2, pos3, current;
 var x, y, z, angle, mx, my, control, amp, pann, az=0 ,el=0;
 var tx, ty, tz, hx, hy, hz, sig1, sig2, sig3, temper, env, freq;
-var outx = NamedControl.kr(\out1, [0,1,2,3,4,5,6,7]);
-var outy = NamedControl.kr(\out1, [0,1,2,3,4,5,6,7]);
-var outz = NamedControl.kr(\out1, [0,1,2,3,4,5,6,7]);
+var outx = NamedControl.kr(\outx, [0,1,2,3,4,5,6,7]);
+var outy = NamedControl.kr(\outy, [0,1,2,3,4,5,6,7]);
+var outz = NamedControl.kr(\outz, [0,1,2,3,4,5,6,7]);
 var wrappedOut = { |busArray, signalArray|  [busArray, signalArray].flop.do { |pair| Out.ar(pair[0], pair[1])}};
 
 //env=EnvGen.ar(Env.perc(attack, decay), Trig.kr(Impulse.kr((attack+decay).reciprocal)), doneAction:2);
@@ -205,26 +205,26 @@ env=1;
 pann=LFSaw.ar(mod, mul: 0.5pi);
 control=exp(Complex(0,1)*pann);
 el = (control.imag*0.5pi);
-current=(BrownNoise.ar(mul:overdrive).fold2(drive)+1);
+current=(BrownNoise.ar(mul:overdrive).fold2(drive)+0.1);
 
-spacor.do{
+spacetor.do{
 iter.do{
-az = (az+si).wrap(((pi/spacor)-0.25pi), ((pi/spacor)+0.25pi));
+az = (az+si).wrap(((pi/spacetor)-0.25pi), ((pi/spacetor)+0.25pi));
 el = (el+gl).wrap2(0.5pi);
 
 hx=(Complex(cos(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho);
 hy=(Complex(sin(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho);
 hz=(Complex(sin(el*n),sin(el*n)).rho);
-set=(hx*hy*hz);
+//set=(hx*hy*hz);
 
-x = ((cos(az) * cos(el)))*set;  y = ((sin(az) * cos(el)))*set;  z = ((sin(el)))*set;
+x = ((cos(az) * cos(el)));  y = ((sin(az) * cos(el)));  z = ((sin(el)));
 
 tx = 2.pow((x * 992).round(1) / 992);
 ty = 2.pow((y * 992).round(1) / 992);
 tz = 2.pow((z * 992).round(1) / 992);
 
 temper=(tx*ty*tz);
-amp=(temper.reciprocal * iter.reciproca * current);
+amp=(temper.reciprocal * iter.reciprocal * current);
 ret=(ret+(pi/iter));
 freq=(fund*iter)	;
 
@@ -244,15 +244,15 @@ pos2=LFSaw.kr(lfo*(y+0), iphase:0.5);
 pos3=LFSaw.kr(lfo*(z+0), iphase:0.5);
 
 wrappedOut.value(outx, PanAz.ar(8,LeakDC.ar(
-FreeVerb.ar(sig1.fold2(limit), (mix*hx).fold(0,1), 1), mul:gain), pos:(pos1+x).wrap2(1), width:(pann_field), level:env));
+FreeVerb.ar(sig1.fold2(limit), (mix*hx).fold(0,1), 1), mul:gain*hx), pos:(pos1+x).wrap2(1), width:(pann_field), level:env));
 
 wrappedOut.value(outy, PanAz.ar(8,LeakDC.ar(
-FreeVerb.ar(sig2.fold2(limit), (mix*hy).fold(0,1), 1), mul:gain), pos:(pos2+y).wrap2(1), width:(pann_field), level:env));
+FreeVerb.ar(sig2.fold2(limit), (mix*hy).fold(0,1), 1), mul:gain*hy), pos:(pos2+y).wrap2(1), width:(pann_field), level:env));
 
 wrappedOut.value(outz, PanAz.ar(8,LeakDC.ar(
-FreeVerb.ar(sig2.fold2(limit), (mix*hz).fold(0,1), 1), mul:gain), pos:(pos3+z).wrap2(1), width:(pann_field), level:env));
+FreeVerb.ar(sig2.fold2(limit), (mix*hz).fold(0,1), 1), mul:gain*hz), pos:(pos3+z).wrap2(1), width:(pann_field), level:env));
 };
-az=(az+(pi/spacor));
+az=(az+(pi/spacetor));
 }
 }).add;
 );
@@ -260,12 +260,17 @@ az=(az+(pi/spacor));
 ~runs=Synth.new(\wave).register;
 //////////////////in thi schema drive is mul noise current wave widthand overdrive its relative amplitude to carrier
 (~runs.set(
-	\shape,0.1, \resonance,0.01, \drive,1, \overdrive,1,
-	\limit,1, \mix,0.1, \attack,0.01, \decay,2, \gain,0.1, \fund,16,
-	\mod,64, \pann_field, 1, \lfo,0.125, \m,0, \n,0))
+	\shape,0.01, \resonance,0.01, \drive,0.1, \overdrive,100,
+	\limit,1, \mix,0.1, \attack,0.01, \decay,2, \gain,1, \fund,16,
+	\mod,0.1, \pann_field, 2, \lfo,0.01, \m,0, \n,1,
+	\outx, [0,1,2,3,4,5,6,7],
+	\outy, [0,1,2,3,4,5,6,7],
+	\outz, [0,1,2,3,4,5,6,7]))
 (
 ~pann = Routine({loop{
-~runs.set(\out1, (0..7).rotate(8.rand));
+~runs.set(\outx, (0..7).rotate(8.rand));
+~runs.set(\outy, (0..7).rotate(8.rand));
+~runs.set(\outz, (0..7).rotate(8.rand));
 (2.reciprocal).wait;
 }});
 );
