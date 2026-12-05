@@ -225,16 +225,16 @@ tz = 2.pow((z * 992).round(1) / 992);
 
 temper=(tx*ty*tz);
 amp=(temper.reciprocal * iter.reciprocal * current);
-ret=(ret+(pi/iter));
+ret=(ret+(pi/iter)+(pi/spacetor));
 freq=(fund*iter)	;
 
 //sig1=(SinOsc.ar((freq*temper) , phase:(temper*pi), mul:amp));
 //sig2=(SinOsc.ar((freq*temper), phase:(temper*pi)+0.5pi, mul:amp));
 
-sig1=(Osc.ar(~w.bufnum, (freq*temper) , phase:(temper*pi), mul:amp*x).fold2(shape));
-sig2=(Osc.ar(~w.bufnum, (freq*temper), phase:(temper*pi)+0.5pi, mul:amp*y).fold2(shape));
-sig3=(Osc.ar(~w.bufnum, (freq*temper), phase:(temper*pi)+0.5pi, mul:amp*z).fold2(shape));
-
+sig1=(Osc.ar(~w.bufnum, (freq*temper) , phase:ret+(temper*pi), mul:amp*x).fold2(shape));
+sig2=(Osc.ar(~w.bufnum, (freq*temper), phase:ret+(temper*pi)+0.5pi, mul:amp*y).fold2(shape));
+sig3=(Osc.ar(~w.bufnum, (freq*temper), phase:ret+(temper*pi)+0.5pi, mul:amp*z).fold2(shape));
+`
 sig1=BPF.ar(sig1, (freq*temper), resonance, (resonance.sqrt.reciprocal * shape.sqrt.reciprocal));
 sig2=BPF.ar(sig2, (freq*temper), resonance, (resonance.sqrt.reciprocal * shape.sqrt.reciprocal));
 sig2=BPF.ar(sig3, (freq*temper), resonance, (resonance.sqrt.reciprocal * shape.sqrt.reciprocal));
@@ -260,8 +260,8 @@ az=(az+(pi/spacetor));
 ~runs=Synth.new(\wave).register;
 //////////////////in thi schema drive is mul noise current wave widthand overdrive its relative amplitude to carrier
 (~runs.set(
-	\shape,0.01, \resonance,0.01, \drive,0.1, \overdrive,100,
-	\limit,1, \mix,0.1, \attack,0.01, \decay,2, \gain,1, \fund,16,
+	\shape,0.1, \resonance,0.01, \drive,0.01, \overdrive,50,
+	\limit,1, \mix,0.1, \attack,0.01, \decay,2, \gain,10, \fund,64,
 	\mod,0.1, \pann_field, 2, \lfo,0.01, \m,0, \n,1,
 	\outx, [0,1,2,3,4,5,6,7],
 	\outy, [0,1,2,3,4,5,6,7],
